@@ -46,7 +46,7 @@ This creates a markdown file in `.changeset/` that should be committed with your
 
 ## Adding a new codemod
 
-Each codemod lives in its own directory under `codemods/`:
+Each codemod lives in its own directory under `codemods/`, or under `security/` when it fixes a vulnerability:
 
 ```
 codemods/<name>/
