@@ -7,6 +7,7 @@ A collection of production-ready codemods built and maintained by [Codemod](http
 | Codemod | Description |
 | ------- | ----------- |
 | [debarrel](./codemods/debarrel) | Remove barrel files and rewrite imports to point directly at source modules |
+| [vite-cve-2026-140097](./security/vite-cve-2026-140097) | Upgrade Vite past CVE-2026-140097 and stop exposing its dev server |
 
 ## Development
 
