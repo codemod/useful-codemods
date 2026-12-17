@@ -1,0 +1,11 @@
+[
+  {
+    "data": [
+      {
+        "filePath": "src/index.ts",
+        "importer": "src/inline.ts"
+      }
+    ],
+    "file": "src/inline.ts"
+  }
+]

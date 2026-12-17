@@ -1,8 +1,8 @@
-import type { Codemod, Edit, GetSelector, SgNode } from "codemod:ast-grep";
-import { useMetricAtom } from "codemod:metrics";
+import { parse, type Edit, type SgNode, type SgRoot } from "codemod/ast-grep";
+import type { FileCallback } from "codemod/workflow";
 import path from "path";
 import type { Language } from "./utils/language.ts";
-import { getStringContent, getImportSpecifierNames } from "./utils/ast.ts";
+import { definitionOf, getStringContent, getImportSpecifierNames } from "./utils/ast.ts";
 import {
   hasPackageJson,
   isBarrelFile,
@@ -28,7 +28,20 @@ import {
   type BarrelMockInfo,
 } from "./utils/mocks.ts";
 
-const barrelImport = useMetricAtom("barrel_import");
+/** One import statement that no longer goes through a barrel. */
+export type RewrittenImport = {
+  /** The barrel it went through. */
+  filePath: string;
+  importer: string;
+};
+
+export interface DebarrelResult {
+  /** The file's new text, or null to leave it as it is. */
+  text: string | null;
+  /** The barrel's new file name, in the same directory, or null to keep it. */
+  renameTo: string | null;
+  imports: RewrittenImport[];
+}
 
 interface ExportSpecRewrite {
   /** Original export_specifier text, e.g. `Checkbox` or `Option as PublicOptionType`. */
@@ -36,8 +49,18 @@ interface ExportSpecRewrite {
   newExportPath: string;
 }
 
-const codemod: Codemod<Language> = async (root, options) => {
+/**
+ * Debarrel one file. `workflow.ts` applies the result through the callback
+ * below, and `workflow-sharded.yaml` through `sharded.ts`.
+ */
+export function debarrel(root: SgRoot<Language>): DebarrelResult {
   const rootNode = root.root();
+  const imports: RewrittenImport[] = [];
+  const hasImportOrExport = rootNode.find({
+    rule: { any: [{ kind: "import_statement" }, { kind: "export_statement" }] },
+  });
+  if (!hasImportOrExport) return { text: null, renameTo: null, imports };
+
   const relativeFilename = root.relativeFilename();
   const filename = root.filename();
   const edits: Edit[] = [];
@@ -86,8 +109,7 @@ const codemod: Codemod<Language> = async (root, options) => {
           .findAll({ rule: { kind: "identifier" } })
           .at(-1);
         if (!localBinding) continue;
-        const def = localBinding.definition();
-        if (!def) continue;
+        const def = definitionOf(localBinding);
         const rw = resolveSpecifier(
           importedName,
           consumerName,
@@ -119,24 +141,21 @@ const codemod: Codemod<Language> = async (root, options) => {
       );
     if (defaultIdent) {
       totalSpecifiers += 1;
-      const def = defaultIdent.definition();
-      if (def) {
-        const rw = resolveSpecifier(
-          defaultIdent.text(),
-          defaultIdent.text(),
-          importPath,
-          def,
-          filename,
-          relativeFilename,
-          true,
-        );
-        if (rw) {
-          const targetFile = resolveModuleImportPath(filename, rw.newImportPath);
-          if (targetFile) {
-            Object.assign(rw, adjustRewriteForTargetExports(rw, targetFile));
-          }
-          rewrites.push(rw);
+      const rw = resolveSpecifier(
+        defaultIdent.text(),
+        defaultIdent.text(),
+        importPath,
+        definitionOf(defaultIdent),
+        filename,
+        relativeFilename,
+        true,
+      );
+      if (rw) {
+        const targetFile = resolveModuleImportPath(filename, rw.newImportPath);
+        if (targetFile) {
+          Object.assign(rw, adjustRewriteForTargetExports(rw, targetFile));
         }
+        rewrites.push(rw);
       }
     }
 
@@ -144,7 +163,7 @@ const codemod: Codemod<Language> = async (root, options) => {
 
     const firstRewrite = rewrites[0];
     if (firstRewrite) {
-      barrelImport.increment({
+      imports.push({
         filePath: firstRewrite.resolvedFilePath,
         importer: relativeFilename,
       });
@@ -313,7 +332,7 @@ const codemod: Codemod<Language> = async (root, options) => {
   // consumers importing via the package name). Also preserve barrels that
   // are still required by namespace imports, namespace re-exports, or
   // dynamic `import()` consumers.
-  let barrelRenamed = false;
+  let renameTo: string | null = null;
   if (
     isBarrelFile(filename) &&
     !isInsideNodeModules(filename) &&
@@ -321,24 +340,27 @@ const codemod: Codemod<Language> = async (root, options) => {
     (!hasPackageJson(filename) || !isPackageEntrypoint(filename))
   ) {
     const { pure, hasWildcards } = isPureBarrel(rootNode);
-    if (pure && !hasWildcards && !barrelMustBePreserved(filename)) {
-      root.rename(`index.barrel.bak${path.extname(filename)}`);
-      barrelRenamed = true;
+    if (pure && !hasWildcards && !barrelMustBePreserved(filename, targetDirOf(root))) {
+      renameTo = `index.barrel.bak${path.extname(filename)}`;
     }
   }
 
-  if (edits.length === 0) {
-    return barrelRenamed ? rootNode.commitEdits([]) : null;
-  }
-  return rootNode.commitEdits(edits);
-};
-
-export function getSelector(): ReturnType<GetSelector<Language>> {
-  return {
-    rule: {
-      any: [{ kind: "import_statement" }, { kind: "export_statement" }],
-    },
-  };
+  // A mock whose factory imports the barrel gets an edit for the whole call and
+  // one for the import inside it. The whole call comes first and wins.
+  const text =
+    edits.length > 0 ? rootNode.commitEdits(edits, { overlaps: "first-wins" }) : null;
+  return { text, renameTo, imports };
 }
 
-export default codemod;
+function targetDirOf(root: SgRoot<Language>): string {
+  return path.resolve(root.filename().slice(0, -root.relativeFilename().length));
+}
+
+const debarrelFile: FileCallback<RewrittenImport[]> = (file) => {
+  const { text, renameTo, imports } = debarrel(parse<Language>(file));
+  if (text !== null) file.write(text);
+  if (renameTo !== null) file.rename(path.join(path.dirname(file.path), renameTo));
+  return imports.length > 0 ? imports : undefined;
+};
+
+export default debarrelFile;

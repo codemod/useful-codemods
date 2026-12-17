@@ -27,11 +27,17 @@ Pure barrel files (files that only re-export) are renamed to `index.barrel.bak.t
 
 ```bash
 # Run from the registry
-codemod run debarrel
+npx codemod debarrel --target .
 
 # Run locally during development
-codemod run -w workflow.yaml
+npx codemod workflow run -w workflow.ts --target <repo>
 ```
+
+Needs Codemod CLI 2.2 or later. On CLI 1.x, use `debarrel@0.7.13`.
+
+Point `--target` at the repository root. debarrel only reads files inside the target, so it can't see a `tsconfig.json` or `package.json` above it.
+
+To split the migration into one pull request per group of files, pick the `sharded` workflow. It is still a `workflow.yaml`, because its last step installs an agent skill and `workflow.ts` can't do that.
 
 ## Development
 

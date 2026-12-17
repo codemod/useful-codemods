@@ -1,0 +1,11 @@
+[
+  {
+    "data": [
+      {
+        "filePath": "src/canvases/index.tsx",
+        "importer": "src/App.tsx"
+      }
+    ],
+    "file": "src/App.tsx"
+  }
+]

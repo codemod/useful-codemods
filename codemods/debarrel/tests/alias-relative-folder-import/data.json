@@ -1,0 +1,15 @@
+[
+  {
+    "data": [
+      {
+        "filePath": "src/textarea/index.ts",
+        "importer": "src/input/inputGroup.ts"
+      },
+      {
+        "filePath": "src/textarea/index.ts",
+        "importer": "src/input/inputGroup.ts"
+      }
+    ],
+    "file": "src/input/inputGroup.ts"
+  }
+]

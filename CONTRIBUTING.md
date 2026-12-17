@@ -53,7 +53,7 @@ codemods/<name>/
   scripts/codemod.ts   # Codemod logic (jssg / ast-grep)
   tests/               # Input/expected test fixtures
   codemod.yaml         # Codemod manifest
-  workflow.yaml        # Execution workflow
+  workflow.ts          # Execution workflow
   package.json
 ```
 

@@ -1,4 +1,4 @@
-import type { SgNode } from "codemod:ast-grep";
+import type { SgNode } from "codemod/ast-grep";
 import type { Language } from "./language.ts";
 import { getStringContent } from "./ast.ts";
 import { isLocalRelativePath } from "./paths.ts";

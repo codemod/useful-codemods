@@ -6,12 +6,6 @@ settings:
 
 catalogs:
   default:
-    '@codemod.com/jssg-types':
-      specifier: ^1.6.2
-      version: 1.6.2
-    '@jssg/utils':
-      specifier: ^0.0.9
-      version: 0.0.9
     typescript:
       specifier: 7.0.2
       version: 7.0.2
@@ -26,13 +20,10 @@ importers:
 
   codemods/debarrel:
     dependencies:
-      '@jssg/utils':
-        specifier: 'catalog:'
-        version: 0.0.9
+      codemod:
+        specifier: ^2.2.1
+        version: 2.2.1
     devDependencies:
-      '@codemod.com/jssg-types':
-        specifier: 'catalog:'
-        version: 1.6.2
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -153,9 +144,6 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@codemod.com/jssg-types@1.6.2':
-    resolution: {integrity: sha512-YnKYEwyD+wi0/ahDpsSxxutVBkOON46SrZjj7Z8w2CAAGhuMmighTM6g/MNk1GGjVUj1dULWVof5ArKLSYvnzg==}
-
   '@inquirer/external-editor@1.0.3':
     resolution: {integrity: sha512-RWbSrDiYmO4LbejWY7ttpxczuwQyZLBUyygsA9Nsv95hpzUWwnNTVQmAq3xuh7vNwCp07UTmE5i11XAEExx4RA==}
     engines: {node: '>=18'}
@@ -164,9 +152,6 @@ packages:
     peerDependenciesMeta:
       '@types/node':
         optional: true
-
-  '@jssg/utils@0.0.9':
-    resolution: {integrity: sha512-dQDR5At7VEXfEuiwl7pIehm7MyIGJpDn4C0I015xMDHWeceJuWMMjmBcrDVfi75CLgfB90CSLi1tP1HErduznQ==}
 
   '@manypkg/find-root@1.1.0':
     resolution: {integrity: sha512-mki5uBvhHzO8kYYix/WRy2WX8S3B5wdVSc9D6KcU5lQNglP2yt58/VfLuAK49glRXChosY8ap2oJ1qgma3GUVA==}
@@ -785,16 +770,12 @@ snapshots:
   '@codemod.com/cli-win32-x64-msvc@2.2.1':
     optional: true
 
-  '@codemod.com/jssg-types@1.6.2': {}
-
   '@inquirer/external-editor@1.0.3(@types/node@25.5.2)':
     dependencies:
       chardet: 2.1.1
       iconv-lite: 0.7.2
     optionalDependencies:
       '@types/node': 25.5.2
-
-  '@jssg/utils@0.0.9': {}
 
   '@manypkg/find-root@1.1.0':
     dependencies:

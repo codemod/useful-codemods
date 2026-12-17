@@ -1,5 +1,5 @@
 import path from "path";
-import fs from "fs";
+import { files } from "codemod/files";
 
 export function isLocalRelativePath(source: string): boolean {
   return (
@@ -183,7 +183,7 @@ function stripTrailingCommas(text: string): string {
 
 function readTsconfigJson(filePath: string): unknown | null {
   try {
-    const raw = fs.readFileSync(filePath, "utf8");
+    const raw = files.read(filePath);
     const stripped = stripTrailingCommas(stripJsonComments(raw));
     return JSON.parse(stripped);
   } catch {
@@ -332,88 +332,23 @@ export function getAliasImportPathsForBarrel(barrelFile: string): string[] {
   return aliases;
 }
 
-const SOURCE_FILE_PATTERN = /\.(ts|tsx|js|jsx|mjs|cjs)$/;
 const MDX_FILE_PATTERN = /\.mdx$/;
 const NAMESPACE_IMPORT_RE =
   /import\s+\*\s+as\s+[\w$]+\s+from\s+['"]([^'"]+)['"]/g;
 
-/** Resolve a `readdirSync` entry to a file name across Node and curated fs. */
-function readdirEntryName(entry: unknown): string | null {
-  if (typeof entry === "string") return entry;
-  if (
-    entry &&
-    typeof entry === "object" &&
-    "name" in entry &&
-    typeof (entry as { name: unknown }).name === "string"
-  ) {
-    return (entry as { name: string }).name;
-  }
-  return null;
-}
-
-function readdirEntryIsDirectory(entry: unknown, fullPath: string): boolean {
-  if (
-    entry &&
-    typeof entry === "object" &&
-    typeof (entry as fs.Dirent).isDirectory === "function"
-  ) {
-    try {
-      return (entry as fs.Dirent).isDirectory();
-    } catch {
-      // Fall through to stat.
-    }
-  }
-  try {
-    return fs.statSync(fullPath).isDirectory();
-  } catch {
-    return false;
-  }
-}
+let targetSourceFiles: string[] | null = null;
 
 /**
- * Recursively list source files under `rootDir`, skipping node_modules.
- *
- * Uses plain `readdirSync` (string names) plus `statSync`. Cloud/LLRT curated
- * fs has returned incomplete Dirents for `{ withFileTypes: true }`, which
- * crashed on `entry.name.startsWith(...)`.
+ * Source files under `rootDir`, skipping node_modules and hidden paths.
+ * Gitignored files are included: a generated file can still need a barrel.
  */
-export function walkProjectSourceFiles(
-  rootDir: string,
-  files: string[] = [],
-): string[] {
-  const absoluteRoot = path.resolve(rootDir);
-  let entries: unknown[];
-  try {
-    entries = fs.readdirSync(absoluteRoot);
-  } catch {
-    return files;
-  }
-  for (const entry of entries) {
-    const name = readdirEntryName(entry);
-    if (!name || name === "node_modules" || name.startsWith(".")) continue;
-    const fullPath = path.resolve(absoluteRoot, name);
-    if (readdirEntryIsDirectory(entry, fullPath)) {
-      walkProjectSourceFiles(fullPath, files);
-    } else if (
-      SOURCE_FILE_PATTERN.test(name) ||
-      MDX_FILE_PATTERN.test(name)
-    ) {
-      files.push(fullPath);
-    }
-  }
-  return files;
-}
-
-const projectSourceFilesCache = new Map<string, string[]>();
-
-/** Cached wrapper around {@link walkProjectSourceFiles} for a codemod run. */
-export function getProjectSourceFiles(rootDir: string): string[] {
-  const absoluteRoot = path.resolve(rootDir);
-  const cached = projectSourceFilesCache.get(absoluteRoot);
-  if (cached) return cached;
-  const files = walkProjectSourceFiles(absoluteRoot);
-  projectSourceFilesCache.set(absoluteRoot, files);
-  return files;
+export function getProjectSourceFiles(rootDir: string, targetDir: string): string[] {
+  targetSourceFiles ??= files
+    .list("**/*.{ts,tsx,js,jsx,mjs,cjs,mdx}")
+    .filter((file) => !/(^|\/)(node_modules\/|\.)/.test(file))
+    .map((file) => path.resolve(targetDir, file));
+  const prefix = path.resolve(rootDir) + path.sep;
+  return targetSourceFiles.filter((file) => file.startsWith(prefix));
 }
 
 /** True when an MDX file namespace-imports one of `importPaths`. */
@@ -424,7 +359,7 @@ export function fileHasMdxNamespaceImportFrom(
   if (!MDX_FILE_PATTERN.test(filePath)) return false;
   let source: string;
   try {
-    source = fs.readFileSync(filePath, "utf8");
+    source = files.read(filePath);
   } catch {
     return false;
   }
@@ -435,10 +370,10 @@ export function fileHasMdxNamespaceImportFrom(
   return false;
 }
 
+/** False for a path outside the target, which `files` refuses to look at. */
 function fileExists(filePath: string): boolean {
   try {
-    fs.accessSync(filePath);
-    return true;
+    return files.exists(filePath);
   } catch {
     return false;
   }
@@ -446,7 +381,7 @@ function fileExists(filePath: string): boolean {
 
 function readJsonFile(filePath: string): unknown | null {
   try {
-    return JSON.parse(fs.readFileSync(filePath, "utf8"));
+    return JSON.parse(files.read(filePath));
   } catch {
     return null;
   }

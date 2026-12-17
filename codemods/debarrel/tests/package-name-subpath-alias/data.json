@@ -1,0 +1,11 @@
+[
+  {
+    "data": [
+      {
+        "filePath": "src/widgets/index.ts",
+        "importer": "src/App.ts"
+      }
+    ],
+    "file": "src/App.ts"
+  }
+]

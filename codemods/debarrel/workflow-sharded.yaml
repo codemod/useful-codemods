@@ -60,7 +60,7 @@ nodes:
           target: ${{ params.shardingDirectoryTarget }}
           output_state: shards
           js-ast-grep:
-            js_file: scripts/codemod.ts
+            js_file: scripts/sharded.ts
             language: "tsx"
             semantic_analysis: workspace
             include:
@@ -78,7 +78,7 @@ nodes:
           target: "."
           output_state: shards
           js-ast-grep:
-            js_file: scripts/codemod.ts
+            js_file: scripts/sharded.ts
             language: "tsx"
             semantic_analysis: workspace
             include:
@@ -105,7 +105,7 @@ nodes:
       - id: debarrel-js-ast-grep
         name: "Debarrel: rewrite imports and clean up barrels"
         js-ast-grep:
-          js_file: scripts/codemod.ts
+          js_file: scripts/sharded.ts
           language: "tsx"
           semantic_analysis: workspace
 

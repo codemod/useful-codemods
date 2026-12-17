@@ -1,0 +1,20 @@
+[
+  {
+    "data": [
+      {
+        "filePath": "src/utils/index.ts",
+        "importer": "src/other.ts"
+      }
+    ],
+    "file": "src/other.ts"
+  },
+  {
+    "data": [
+      {
+        "filePath": "src/utils/index.ts",
+        "importer": "src/page.ts"
+      }
+    ],
+    "file": "src/page.ts"
+  }
+]

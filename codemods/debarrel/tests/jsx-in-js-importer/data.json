@@ -1,0 +1,11 @@
+[
+  {
+    "data": [
+      {
+        "filePath": "src/components/index.js",
+        "importer": "src/App.js"
+      }
+    ],
+    "file": "src/App.js"
+  }
+]

@@ -4,14 +4,14 @@
   "description": "Debarrel JS/TS codebases. Removing barrel files and replacing import statements.",
   "type": "module",
   "scripts": {
-    "test": "pnpm dlx codemod@latest jssg test -l typescript ./scripts/codemod.ts --semantic-workspace --strictness loose --allow-fs",
+    "test": "codemod jssg test --callback -l tsx ./scripts/codemod.ts --semantic-workspace --strictness loose && codemod jssg test -l tsx ./scripts/sharded.ts --semantic-workspace --strictness loose",
+    "validate": "codemod workflow validate -w workflow.ts",
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
-    "@jssg/utils": "catalog:"
+    "codemod": "^2.2.1"
   },
   "devDependencies": {
-    "@codemod.com/jssg-types": "catalog:",
     "typescript": "catalog:"
   }
 }

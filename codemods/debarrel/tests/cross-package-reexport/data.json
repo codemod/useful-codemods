@@ -1,0 +1,11 @@
+[
+  {
+    "data": [
+      {
+        "filePath": "packages/app/scene/index.ts",
+        "importer": "packages/app/App.ts"
+      }
+    ],
+    "file": "packages/app/App.ts"
+  }
+]

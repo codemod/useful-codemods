@@ -1,6 +1,3 @@
-import type { Edit, SgNode } from "codemod:ast-grep";
-import { addImport } from "@jssg/utils/javascript/imports";
-import type { Language } from "./language.ts";
 import type { SpecRewrite } from "./specifiers.ts";
 
 export function buildImportText(
@@ -50,45 +47,4 @@ export function groupByPath(
     byPath.set(rw.newImportPath, existing);
   }
   return byPath;
-}
-
-export function addImportsFromRewrites(
-  rootNode: SgNode<Language, "program">,
-  byPath: Map<string, SpecRewrite[]>,
-  edits: Edit[],
-): void {
-  for (const [sourcePath, specs] of byPath) {
-    const defaultSpec = specs.find((s) => s.importType === "default");
-    if (defaultSpec) {
-      const e = addImport(rootNode, {
-        type: "default",
-        name: defaultSpec.consumerName,
-        from: sourcePath,
-      });
-      if (e) edits.push(e);
-    }
-
-    for (const ns of specs.filter((s) => s.importType === "namespace")) {
-      const e = addImport(rootNode, {
-        type: "namespace",
-        name: ns.consumerName,
-        from: sourcePath,
-      });
-      if (e) edits.push(e);
-    }
-
-    const namedSpecs = specs.filter((s) => s.importType === "named");
-    if (namedSpecs.length > 0) {
-      const e = addImport(rootNode, {
-        type: "named",
-        specifiers: namedSpecs.map((s) =>
-          s.localName !== s.consumerName
-            ? { name: s.localName, alias: s.consumerName }
-            : { name: s.consumerName },
-        ),
-        from: sourcePath,
-      });
-      if (e) edits.push(e);
-    }
-  }
 }

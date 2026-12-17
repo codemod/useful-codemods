@@ -1,0 +1,3 @@
+{
+  "compilerOptions": { "module": "preserve", "moduleResolution": "bundler", "jsx": "preserve" }
+}

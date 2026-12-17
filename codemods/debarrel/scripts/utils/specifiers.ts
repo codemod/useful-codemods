@@ -1,8 +1,9 @@
-import type { SgNode, SgRoot } from "codemod:ast-grep";
+import type { SgNode, SgRoot } from "codemod/ast-grep";
 import path from "path";
 import type { Language } from "./language.ts";
 import { getStringContent } from "./ast.ts";
 import {
+  findNearestPackageJson,
   getPackageName,
   isBarrelFile,
   isInsideNodeModules,
@@ -12,7 +13,7 @@ import {
   resolveModuleImportPath,
   shouldPreservePackageExportBoundary,
 } from "./paths.ts";
-import { findSymbolViaBarrelReexports, findSymbolViaExportStar, moduleDeclaresNamedExport, moduleHasDefaultExport, moduleSoleNamedExport } from "./exportStar.ts";
+import { findSymbolViaBarrelReexports, findSymbolViaExportStar, moduleDeclaresItself, moduleDeclaresNamedExport, moduleHasDefaultExport, moduleSoleNamedExport } from "./exportStar.ts";
 
 function getImportPackageName(importPath: string): string | null {
   if (importPath.startsWith("@")) {
@@ -53,7 +54,7 @@ export function resolveSpecifier(
   importedName: string,
   consumerName: string,
   importPath: string,
-  def: { kind: string; root: SgRoot<Language>; node: SgNode<Language> },
+  def: { kind: string; root: SgRoot<Language>; node: SgNode<Language> } | null,
   importerFilename: string,
   importerRelativeFilename: string,
   isDefaultImport = false,
@@ -62,9 +63,10 @@ export function resolveSpecifier(
   // file we go through the `external` branches below. When it punts (most
   // commonly because the symbol flows through a bare `export *` re-export
   // that the analyzer can't enumerate statically), `def.kind` is "import"
-  // and `def.root.filename()` is the importer itself — skip the
+  // and `def.root.filename()` is the importer itself, or there is no
+  // definition at all — skip the
   // external-only checks and head straight to the manual barrel walkers.
-  if (def.kind !== "external") {
+  if (def?.kind !== "external") {
     return resolveViaBarrelWalk(
       importedName,
       consumerName,
@@ -154,6 +156,16 @@ export function resolveSpecifier(
     isBarrelFile(barrelFile) &&
     resolvedFilename !== barrelFile
   ) {
+    // The definition can be past a re-export of another workspace package
+    // (`export { X } from "@acme/ui"`). Importing that file directly would
+    // reach around the other package's entry point.
+    if (findNearestPackageJson(barrelFile) !== findNearestPackageJson(resolvedFilename)) {
+      return null;
+    }
+    // A barrel can import a type and declare a value with the same name. The
+    // definition is then the type, but the export is the barrel's own value.
+    if (moduleDeclaresItself(barrelFile, importedName)) return null;
+
     const reexport = findSymbolViaBarrelReexports(
       barrelFile,
       importedName,

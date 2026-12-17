@@ -1,0 +1,15 @@
+[
+  {
+    "data": [
+      {
+        "filePath": "src/core/badge/index.ts",
+        "importer": "src/App.ts"
+      },
+      {
+        "filePath": "src/core/image/index.ts",
+        "importer": "src/App.ts"
+      }
+    ],
+    "file": "src/App.ts"
+  }
+]
