@@ -1,4 +1,4 @@
-import type { Edit, SgNode } from "codemod:ast-grep";
+import type { Edit, SgNode } from "codemod/ast-grep";
 import type { Language } from "./language.ts";
 import { getStringContent } from "./ast.ts";
 import type { SpecRewrite } from "./specifiers.ts";

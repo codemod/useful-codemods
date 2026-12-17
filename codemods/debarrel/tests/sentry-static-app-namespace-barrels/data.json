@@ -1,0 +1,20 @@
+[
+  {
+    "data": [
+      {
+        "filePath": "static/app/components/core/alert/index.ts",
+        "importer": "static/app/components/Page.tsx"
+      }
+    ],
+    "file": "static/app/components/Page.tsx"
+  },
+  {
+    "data": [
+      {
+        "filePath": "static/app/icons/index.tsx",
+        "importer": "static/app/stories/view/storyHeader.tsx"
+      }
+    ],
+    "file": "static/app/stories/view/storyHeader.tsx"
+  }
+]

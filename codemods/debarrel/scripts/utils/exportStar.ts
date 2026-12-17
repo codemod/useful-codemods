@@ -1,6 +1,6 @@
-import fs from "fs";
+import { files } from "codemod/files";
 import path from "path";
-import { parse, type SgNode, type SgRoot } from "codemod:ast-grep";
+import { parse, type SgNode, type SgRoot } from "codemod/ast-grep";
 import type { Language } from "./language.ts";
 import { getStringContent } from "./ast.ts";
 import { parseBarrelExport } from "./barrel.ts";
@@ -16,7 +16,7 @@ import {
   getProjectSourceFiles,
 } from "./paths.ts";
 
-// The semantic analyzer's `definition()` does not chase through bare
+// The semantic analyzer's `definition` does not chase through bare
 // `export * from "./y"` re-exports in this jssg runtime — for those
 // specifiers `def.kind` is "import" and `def.root.filename()` is the
 // importer itself. To find the symbol's actual source we walk the barrel
@@ -33,7 +33,7 @@ function langForFile(filename: string): string {
 function parseFile(filename: string): SgRoot<Language> | null {
   let source: string;
   try {
-    source = fs.readFileSync(filename, "utf8");
+    source = files.read(filename);
   } catch {
     return null;
   }
@@ -413,20 +413,12 @@ function fileHasRewritableStaticBarrelImport(
  *
  * Those consumers require the barrel entrypoint to remain in place.
  */
-export function barrelHasNamespaceImporters(barrelFile: string): boolean {
-  return barrelMustBePreserved(barrelFile);
-}
-
-/**
- * Broader rename-safety check covering namespace imports, namespace
- * re-exports, and dynamic `import()` consumers.
- */
-export function barrelMustBePreserved(barrelFile: string): boolean {
+export function barrelMustBePreserved(barrelFile: string, targetDir: string): boolean {
   const workspaceRoot = findWorkspaceSourceRoot(barrelFile);
   const normalizedBarrel = normalizeAbsolutePath(barrelFile, workspaceRoot);
   const aliasImportPaths = new Set(getAliasImportPathsForBarrel(barrelFile));
 
-  for (const file of getProjectSourceFiles(workspaceRoot)) {
+  for (const file of getProjectSourceFiles(workspaceRoot, targetDir)) {
     if (path.resolve(file) === path.resolve(normalizedBarrel)) continue;
 
     if (fileHasMdxNamespaceImportFrom(file, aliasImportPaths)) {
@@ -527,6 +519,17 @@ export function moduleDeclaresNamedExport(
   const root = parseFile(moduleFile);
   if (!root) return false;
   return fileDeclaresName(root, name);
+}
+
+/** True for `export const NAME`, `export function NAME` and the like, not for re-exports. */
+export function moduleDeclaresItself(moduleFile: string, name: string): boolean {
+  const root = parseFile(moduleFile);
+  if (!root) return false;
+  return root.root().children().some((stmt) => {
+    if (!stmt.is("export_statement")) return false;
+    const { declaration } = inspectExportStatement(stmt);
+    return declaration !== undefined && declarationNameMatches(declaration, name);
+  });
 }
 
 export function moduleHasDefaultExport(moduleFile: string): boolean {

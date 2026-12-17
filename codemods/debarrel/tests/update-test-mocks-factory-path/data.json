@@ -1,0 +1,11 @@
+[
+  {
+    "data": [
+      {
+        "filePath": "src/lib/index.ts",
+        "importer": "src/service.test.ts"
+      }
+    ],
+    "file": "src/service.test.ts"
+  }
+]

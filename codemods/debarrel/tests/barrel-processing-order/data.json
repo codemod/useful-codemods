@@ -1,0 +1,11 @@
+[
+  {
+    "data": [
+      {
+        "filePath": "src/a-stories/index.ts",
+        "importer": "src/z-consumer.ts"
+      }
+    ],
+    "file": "src/z-consumer.ts"
+  }
+]

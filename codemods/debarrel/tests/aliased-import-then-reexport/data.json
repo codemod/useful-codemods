@@ -1,0 +1,11 @@
+[
+  {
+    "data": [
+      {
+        "filePath": "src/cache/index.ts",
+        "importer": "src/consumer.ts"
+      }
+    ],
+    "file": "src/consumer.ts"
+  }
+]

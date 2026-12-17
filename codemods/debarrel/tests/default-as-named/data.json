@@ -1,0 +1,20 @@
+[
+  {
+    "data": [
+      {
+        "filePath": "src/components/index.ts",
+        "importer": "src/App.ts"
+      }
+    ],
+    "file": "src/App.ts"
+  },
+  {
+    "data": [
+      {
+        "filePath": "src/components/index.ts",
+        "importer": "src/SecondApp.ts"
+      }
+    ],
+    "file": "src/SecondApp.ts"
+  }
+]

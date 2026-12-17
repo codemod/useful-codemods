@@ -1,0 +1,1 @@
+{ "name": "@acme/element", "exports": "./src/index.ts" }

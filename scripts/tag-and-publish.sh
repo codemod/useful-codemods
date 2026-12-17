@@ -12,7 +12,7 @@ git fetch --tags --force origin
 changed_dirs="[]"
 tags_to_push=()
 
-for pkg_json in codemods/*/package.json; do
+for pkg_json in codemods/*/package.json security/*/package.json; do
   dir="$(dirname "$pkg_json")"
   name="$(node -p "require('./$pkg_json').name")"
   version="$(node -p "require('./$pkg_json').version")"

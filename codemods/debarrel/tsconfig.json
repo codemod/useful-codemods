@@ -2,7 +2,7 @@
   "compilerOptions": {
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "types": ["@codemod.com/jssg-types"],
+    "types": ["codemod"],
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "strict": true,
@@ -10,8 +10,6 @@
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedIndexedAccess": true,
-    // Keep this until the LLRT ambient declarations in @codemod.com/jssg-types
-    // stop conflicting with TypeScript's standard library declarations.
     "skipLibCheck": true
   },
   "exclude": ["tests"]
